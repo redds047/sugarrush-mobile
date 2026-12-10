@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FEF4E8">
+<title>The Sugar Rush</title>
+<meta name="claude:search" content="The Sugar Rush: a candy-themed five-letter word guessing game, like Wordle, shown inside a phone frame. Type a guess and tiles flip pink, yellow or grey to show how close it is. Six tries, an on-screen keyboard, statistics, Play again and Share. Cream background with pink, yellow and sky-blue colors.">
+<style>
+@font-face{font-family:"LF";font-weight:500;font-display:swap;src:url(fonts/libre-franklin-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"LF";font-weight:800;font-display:swap;src:url(fonts/libre-franklin-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"LF";font-weight:900;font-display:swap;src:url(fonts/libre-franklin-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:"SS4";font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"SS4";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/source-serif-4-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"SS4";font-weight:600;font-display:swap;src:url(fonts/source-serif-4-latin-600-normal.woff2) format("woff2")}
+:root{
+ --cream:#FEF4E8;--ink:#1d1410;
+ --correct:#EE82B4;   /* bubblegum pink */
+ --present:#F4CF5D;   /* yellow */
+ --absent:#C2B5A8;    /* paper grey */
+ --key:#B9CFEB;       /* sky blue keys */
+ --tile:#E6D9CA;--tile-on:#8E8073}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#E9E3DA;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;font-family:"LF",Arial,sans-serif;overscroll-behavior:none}
+body{display:grid;place-items:center;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+
+/* iPhone frame on larger screens */
+.iphone{position:fixed;left:50%;top:50%;margin:-438px 0 0 -208.5px;width:417px;height:876px;padding:12px;border-radius:68px;background:#0d0b0a;flex:none;transform-origin:center;
+ box-shadow:inset 0 0 0 2px #3a3633,0 0 0 2.5px #b9b4ad,0 0 0 4px #8f8a84,0 40px 80px rgba(29,20,16,.35),0 12px 24px rgba(29,20,16,.18)}
+.iphone .bs{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#8f8a84,#c9c4bd)}
+.b1{left:-5px;top:150px;height:32px}.b2{left:-5px;top:212px;height:62px}.b3{left:-5px;top:288px;height:62px}.b4{right:-5px;top:244px;height:98px}
+.device{position:relative;width:393px;height:852px;border-radius:56px;background:var(--cream);overflow:hidden;isolation:isolate}
+.island{position:absolute;top:11px;left:50%;width:125px;height:37px;margin-left:-62.5px;border-radius:20px;background:#000;z-index:60}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:4px 32px 0 46px;z-index:59;font:600 16px -apple-system,system-ui,sans-serif;pointer-events:none}
+.status svg{height:12px;margin-left:6px;fill:currentColor}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#000;z-index:60;pointer-events:none}
+@media (max-width:500px){
+ body{display:block;position:fixed;inset:0}
+ .iphone{position:relative;left:0;top:0;margin:0;width:100%;height:100%;padding:0;border-radius:0;box-shadow:none;background:var(--cream);transform:none!important}
+ .iphone .bs,.island,.status,.homebar{display:none}
+ .device{width:100%;height:100%;border-radius:0}}
+.app{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:54px;padding-bottom:22px}
+@media (max-width:500px){.app{padding-top:env(safe-area-inset-top);padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
+
+/* header, as in the original game */
+header{height:50px;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 12px;border-bottom:1px solid var(--tile)}
+header h1{margin:0;font:900 22px/1 "LF",sans-serif;text-transform:uppercase;letter-spacing:-.03em;color:#9ADBC5;-webkit-text-stroke:1.2px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+header .l,header .r{display:flex;gap:6px}header .r{justify-content:flex-end}
+.ic{width:34px;height:34px;display:grid;place-items:center}
+.ic svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* board */
+.boardwrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:5px;padding:10px;box-sizing:border-box;width:min(330px,100%);aspect-ratio:5/6;max-height:100%}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.row.shake{animation:shake .6s}
+@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+.tile{display:grid;place-items:center;border:2px solid var(--tile);font:800 32px/1 "LF",sans-serif;text-transform:uppercase;user-select:none}
+.tile.filled{border-color:var(--tile-on)}
+.tile.pop{animation:pop .12s ease-out}
+@keyframes pop{50%{transform:scale(1.1)}}
+.tile.correct{background:var(--correct);border-color:var(--correct)}
+.tile.present{background:var(--present);border-color:var(--present)}
+.tile.absent{background:var(--absent);border-color:var(--absent)}
+/* one continuous flip: the colour changes at the halfway point, when the tile is edge-on */
+.tile.reveal{animation:reveal .5s calc(var(--i)*.3s) both}
+@keyframes reveal{
+ 0%{transform:scaleY(1);background:var(--cream);border-color:var(--tile-on);animation-timing-function:ease-in}
+ 50%{transform:scaleY(0);background:var(--cream);border-color:var(--tile-on);animation-timing-function:step-start}
+ 50.01%{transform:scaleY(0);background:var(--c);border-color:var(--c);animation-timing-function:ease-out}
+ 100%{transform:scaleY(1);background:var(--c);border-color:var(--c)}}
+.tile.bounce{animation:bounce 1s}
+@keyframes bounce{0%,20%{transform:translateY(0)}40%{transform:translateY(-30px)}50%{transform:translateY(5px)}60%{transform:translateY(-15px)}80%{transform:translateY(2px)}100%{transform:translateY(0)}}
+
+/* keyboard */
+.kb{flex:none;padding:0 8px;max-width:500px;width:100%;margin:0 auto;user-select:none}
+.kr{display:flex;gap:6px;margin:0 auto 8px;touch-action:manipulation}
+.kr .sp{flex:.5}
+.key{flex:1;height:58px;border-radius:4px;background:var(--key);font:800 13px/1 "LF",sans-serif;text-transform:uppercase;display:grid;place-items:center;transition:background .2s}
+.key.wide{flex:1.5;font-size:12px}
+.key svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.key.correct{background:var(--correct)}.key.present{background:var(--present)}.key.absent{background:var(--absent)}
+.key:active{filter:brightness(.95)}
+
+/* toasts */
+.toasts{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{background:var(--ink);color:var(--cream);font:600 15px "SS4",serif;padding:13px 16px;border-radius:4px;transition:opacity .3s}
+.toast.out{opacity:0}
+@media (max-width:500px){.toasts{top:calc(60px + env(safe-area-inset-top))}}
+
+/* modals */
+.ov{position:absolute;inset:0;z-index:58;background:rgba(254,244,232,.55);display:flex;align-items:flex-start;justify-content:center;padding:80px 14px 20px;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.on{opacity:1;pointer-events:auto}
+.app{transition:filter .2s}.device:has(.ov.on) .app{filter:blur(3px)}
+.md{position:relative;width:100%;max-width:400px;max-height:100%;overflow:auto;background:var(--cream);border-radius:8px;box-shadow:0 4px 23px rgba(29,20,16,.2);padding:26px 22px 24px;transform:translateY(30px);transition:transform .25s}
+.ov.on .md{transform:none}
+.md .x{position:absolute;right:12px;top:12px;width:32px;height:32px;display:grid;place-items:center;font:500 22px "LF",sans-serif}
+.md h2{margin:0 0 4px;font:600 28px/1.1 "SS4",serif}
+.md h3{margin:0 0 10px;font:400 19px/1.25 "SS4",serif}
+.md p,.md li{font:400 15px/1.45 "SS4",serif}
+.md ul{padding-left:20px;margin:6px 0 14px}
+.ex{display:flex;gap:4px;margin:10px 0 4px}
+.ex .tile{width:36px;height:36px;font-size:19px}
+.md .k{font:600 17px "SS4",serif;text-align:center;margin:14px 0 8px}
+.stats{display:flex;justify-content:center;gap:8px;text-align:center}
+.stats div{width:66px}.stats b{display:block;font:600 32px/1.1 "SS4",serif}.stats span{font:400 12px/1.2 "SS4",serif;display:block;opacity:.8}
+.dist{margin:0 auto;max-width:300px}
+.dr{display:flex;align-items:center;gap:6px;margin-bottom:4px;font:600 13px "SS4",serif}
+.dr i{font-style:normal;width:10px}
+.dr span{background:var(--absent);color:var(--ink);font:600 12px "SS4",serif;padding:2px 7px;text-align:right;min-width:22px}
+.dr span.hl{background:var(--correct)}
+.btns{display:flex;gap:10px;justify-content:center;margin-top:20px}.share{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;max-width:170px;height:48px;border-radius:24px;background:var(--correct);font:600 16px "SS4",serif}.share.alt{background:#B9CFEB}
+.share svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.answer{text-align:center;font:400 15px "SS4",serif;margin:0 0 14px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="iphone" id="iphone">
+ <i class="bs b1"></i><i class="bs b2"></i><i class="bs b3"></i><i class="bs b4" style="background:linear-gradient(270deg,#8f8a84,#c9c4bd)"></i>
+ <div class="device">
+  <div class="status" aria-hidden="true"><span>9:41</span><span>
+   <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+   <svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.5 7a6.4 6.4 0 0 1 9 0l-1.5 1.5a4.3 4.3 0 0 0-6 0zM1 4.4a10 10 0 0 1 14 0l-1.5 1.5a7.9 7.9 0 0 0-11 0z"/></svg>
+   <svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="19" height="8" rx="2"/><path d="M24.5 4v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" opacity=".5"/></svg>
+  </span></div>
+  <div class="island"></div>
+  <div class="app">
+   <header>
+    <div class="l"></div>
+    <h1>The Sugar Rush</h1>
+    <div class="r"><button class="ic" id="statsBtn" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20v-9"/></svg></button></div>
+   </header>
+   <div class="boardwrap"><div class="board" id="board"></div></div>
+   <div class="kb" id="kb"></div>
+  </div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+
+  <div class="ov" id="stats" role="dialog" aria-modal="true" aria-labelledby="sh"><div class="md">
+   <button class="x" data-close aria-label="Close">×</button>
+   <p class="k" id="sh">Statistics</p>
+   <p class="answer" id="answer" hidden></p>
+   <div class="stats" id="statsRow"></div>
+   <p class="k">Guess Distribution</p>
+   <div class="dist" id="dist"></div>
+   <div class="btns" id="btns" hidden><button class="share alt" id="retry">Play again</button><button class="share" id="share">Share <svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button></div>
+  </div></div>
+  <div class="homebar" aria-hidden="true"></div>
+ </div>
+</div>
+<script src="words.js"></script>
+<script>
+{
+const ANSWER='GUMMY';
+const VALID=new Set(window.WORDS.split(' '));VALID.add(ANSWER);
+const $=id=>document.getElementById(id);
+const fit=()=>{const f=$('iphone');if(innerWidth<=500){f.style.transform='';return}const h=document.documentElement.clientHeight||innerHeight;if(h)f.style.transform=`scale(${Math.max(.2,Math.min(1,(h-48)/876,(innerWidth-48)/417))})`};fit();addEventListener('resize',fit);addEventListener('load',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(document.documentElement);
+
+/* storage, if the browser allows it */
+const KEY='sugarrush-'+ANSWER;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let st=load(KEY,{guesses:[],done:false,won:false});
+let stats=load('sugarrush-stats',{played:0,wins:0,cur:0,max:0,dist:[0,0,0,0,0,0]});
+let cur='',busy=false;
+
+/* board */
+const board=$('board');
+board.innerHTML=Array.from({length:6},()=>`<div class="row">${'<div class="tile"></div>'.repeat(5)}</div>`).join('');
+const rows=[...board.children];
+const tilesOf=r=>[...rows[r].children];
+
+/* keyboard */
+const KB=['QWERTYUIOP','ASDFGHJKL','>ZXCVBNM<'];
+$('kb').innerHTML=KB.map((r,i)=>`<div class="kr">${i===1?'<span class="sp"></span>':''}${[...r].map(c=>c==='>'?'<button class="key wide" data-k="Enter">Enter</button>':c==='<'?'<button class="key wide" data-k="Backspace" aria-label="Backspace"><svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9l-6 6M11 9l6 6"/></svg></button>':`<button class="key" data-k="${c}">${c}</button>`).join('')}${i===1?'<span class="sp"></span>':''}</div>`).join('');
+const keyEl=c=>document.querySelector(`.key[data-k="${c}"]`);
+
+const score=g=>{const res=Array(5).fill('absent'),a=[...ANSWER],used=Array(5).fill(false);
+ [...g].forEach((c,i)=>{if(c===a[i]){res[i]='correct';used[i]=true}});
+ [...g].forEach((c,i)=>{if(res[i]==='correct')return;const j=a.findIndex((x,k)=>x===c&&!used[k]);if(j>-1){res[i]='present';used[j]=true}});return res};
+const RANK={absent:1,present:2,correct:3};
+const paintKeys=(g,res)=>[...g].forEach((c,i)=>{const k=keyEl(c);const old=k.dataset.s;if(!old||RANK[res[i]]>RANK[old]){k.dataset.s=res[i];k.className='key '+res[i]}});
+
+const toast=(t,ms=1000)=>{const e=document.createElement('div');e.className='toast';e.textContent=t;$('toasts').prepend(e);if(ms){setTimeout(()=>{e.classList.add('out');setTimeout(()=>e.remove(),300)},ms)}};
+const draw=()=>{const r=st.guesses.length;if(r>5)return;tilesOf(r).forEach((t,i)=>{const c=cur[i]||'';if(t.textContent!==c){t.textContent=c;t.classList.toggle('filled',!!c);t.classList.toggle('pop',!!c)}})};
+
+const reveal=(r,g,instant)=>new Promise(res=>{const s=score(g),ts=tilesOf(r);
+ ts.forEach((t,i)=>{t.textContent=g[i];t.style.setProperty('--i',i);t.style.setProperty('--c',`var(--${s[i]})`);
+  t.className='tile filled '+s[i]+(instant?'':' reveal')});
+ setTimeout(()=>{ts.forEach(t=>t.classList.remove('reveal'));paintKeys(g,s);res()},instant?0:4*300+500+60)});
+
+const MSG=['Genius','Magnificent','Impressive','Splendid','Great','Phew'];
+const finish=(won,instant)=>{st.done=true;st.won=won;save(KEY,st);
+ if(!instant){stats.played++;if(won){stats.wins++;stats.cur++;stats.max=Math.max(stats.max,stats.cur);stats.dist[st.guesses.length-1]++}else stats.cur=0;save('sugarrush-stats',stats);
+  if(won){toast(MSG[st.guesses.length-1],1800);tilesOf(st.guesses.length-1).forEach((t,i)=>setTimeout(()=>t.classList.add('bounce'),i*100))}else toast(ANSWER,0)}
+ setTimeout(()=>openStats(),instant?0:2200)};
+
+const submit=async()=>{if(busy||st.done)return;const r=st.guesses.length;
+ if(cur.length<5){rows[r].classList.remove('shake');void rows[r].offsetWidth;rows[r].classList.add('shake');toast('Not enough letters');return}
+ if(!VALID.has(cur)){rows[r].classList.remove('shake');void rows[r].offsetWidth;rows[r].classList.add('shake');toast('Not in word list');return}
+ busy=true;const g=cur;st.guesses.push(g);cur='';save(KEY,st);await reveal(r,g);busy=false;
+ if(g===ANSWER)finish(true);else if(st.guesses.length===6)finish(false)};
+const press=k=>{if(busy||st.done)return;if(k==='Enter')return submit();if(k==='Backspace'){cur=cur.slice(0,-1);draw();return}
+ if(/^[A-Z]$/.test(k)&&cur.length<5){cur+=k;draw()}};
+$('kb').addEventListener('click',e=>{const b=e.target.closest('.key');if(b){press(b.dataset.k);b.blur()}});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(document.querySelector('.ov.on')){if(e.key==='Escape')closeAll();return}
+ const k=e.key==='Enter'||e.key==='Backspace'?e.key:e.key.toUpperCase();if(k==='Enter'||k==='Backspace'||/^[A-Z]$/.test(k)){e.preventDefault();press(k)}});
+
+/* modals */
+const closeAll=()=>document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeAll()}));
+const openStats=()=>{const w=stats.played?Math.round(stats.wins/stats.played*100):0;
+ $('statsRow').innerHTML=[[stats.played,'Played'],[w,'Win %'],[stats.cur,'Current Streak'],[stats.max,'Max Streak']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+ const mx=Math.max(1,...stats.dist);$('dist').innerHTML=stats.dist.map((n,i)=>`<div class="dr"><i>${i+1}</i><span class="${st.done&&st.won&&st.guesses.length===i+1?'hl':''}" style="width:${Math.max(7,n/mx*100)}%">${n}</span></div>`).join('');
+ const a=$('answer');if(st.done){a.hidden=false;a.textContent=st.won?'Today’s sweet was GUMMY.':'Today’s sweet was GUMMY. Have another go.'}else a.hidden=true;
+ $('btns').hidden=!st.done;$('stats').classList.add('on')};
+$('statsBtn').addEventListener('click',openStats);
+$('retry').addEventListener('click',()=>{st={guesses:[],done:false,won:false};save(KEY,st);cur='';busy=false;closeAll();
+ document.querySelectorAll('.toast').forEach(t=>t.remove());
+ rows.forEach(r=>{r.classList.remove('shake');[...r.children].forEach(t=>{t.className='tile';t.textContent=''})});
+ document.querySelectorAll('.key').forEach(k=>{k.className='key'+(k.classList.contains('wide')?' wide':'');delete k.dataset.s})});
+$('share').addEventListener('click',async()=>{const E={correct:'🟩',present:'🟨',absent:'⬜'};
+ const txt=`The Sugar Rush ${st.won?st.guesses.length:'X'}/6\n\n`+st.guesses.map(g=>score(g).map(s=>E[s]).join('')).join('\n');
+ try{if(navigator.share){await navigator.share({text:txt})}else{await navigator.clipboard.writeText(txt);toast('Copied results to clipboard')}}catch(e){toast('Copied results to clipboard')}});
+
+/* restore a game in progress */
+(async()=>{for(let i=0;i<st.guesses.length;i++)await reveal(i,st.guesses[i],true);
+ if(st.done)finish(st.won,true);})();
+}
+</script>
+</body>
+</html>
